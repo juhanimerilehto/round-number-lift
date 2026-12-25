@@ -1,0 +1,156 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage[round]{natbib}
+\usepackage[colorlinks,allcolors=blue]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\input{tables/numbers.tex}
+% Marks a source known so far only from its abstract or bibliographic record. Delete the mark once the source has been read in full.
+\newcommand{\nf}{\textsuperscript{\dag}}
+
+\title{The Round-Number Lift: Milestones and\\Attempt Choice in Powerlifting}
+\author{Juhani Merilehto\\[2pt]
+\small University of Turku, Faculty of Technology\\
+\small University of Vaasa, School of Management
+\and Samuli Oja\\[2pt]
+\small Jamk University of Applied Sciences,\\
+\small School of Health and Social Studies, Likes}
+\date{Technical report, exploratory stage. Draft of 25 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Powerlifters choose the weight of their third and last attempt freely, in steps of 2.5\,kg. We ask whether they stretch for a round number, and whether it costs them the lift. In 77\,692 third attempts by 31\,757 lifters from the public OpenPowerlifting archive (2012--2019), we compare lifters whose second attempt sits one step short of a milestone with lifters who would need the same step to reach an ordinary weight. In the USA, a step that lands on a multiple of 100\,lb is taken \USStepReg{} percentage points more often than the same step elsewhere on the scale (95\% interval \USStepRegCi; usual rate \USStepUsual\%). Among lifters competing in other countries, where kilograms are the usual unit, the same weights add \ELStepReg{} points (\ELStepRegCi). Multiples of 50\,kg add \KGStepReg{} points. Four estimators, from a plain difference to the tabular foundation model TabICLv2, agree on these figures. We find no clear price: the share of lifts made changes by \USMadeReg{} points in the USA (\USMadeRegCi) and by \KGMadeReg{} at 50\,kg milestones. The results are exploratory; 70\% of lifters remain locked for a preregistered confirmation.
+\end{abstract}
+
+\section{Introduction}
+Nothing in the rules of powerlifting rewards a 500\,lb deadlift over one of 495. The total counts in kilograms, and rankings do not care about round numbers. Lifters may care. Round numbers act as goals in other fields: baseball players' behaviour changes around a season batting average of .300, and SAT takers are more likely to retake the test when they fall just short of a round score \citep{pope2011}\nf.\footnote{A dagger (\nf) marks a source consulted so far only through its abstract or bibliographic record.} Marathon finishing times bunch just ahead of round clock times \citep{allen2017}\nf.
+
+The third attempt in powerlifting offers an unusually direct view of such goals. The athlete names the target in advance, the choice is on record, and so is whether the lift succeeded. A goal that distorts the choice should therefore show up twice: as an excess of attempts at the milestone, and, if lifters overreach, as more failed lifts. Earlier work on attempts in powerlifting has examined which selections go with a better result (\citealp{howells2022}; \citealp{coker2018}\nf) and not, to our knowledge, the pull of round numbers. Our literature search was not systematic.
+
+The two unit systems provide a control. The bar is loaded in kilograms at the meets we study, but American lifters mostly train and talk in pounds. A weight such as 227.5\,kg (501.6\,lb) is a milestone in one culture and an odd number in the other.
+
+\paragraph{Status of the evidence.} All results come from an exploration sample. They were produced before registration and will inform the confirmatory plan. Nothing here has been tested on the locked 70\% of lifters.
+
+\section{Data}
+OpenPowerlifting collects published meet results and places them in the public domain \citep{openpowerlifting}. We use the export of 19 December 2026 and keep full meets (squat, bench press and deadlift) in raw equipment from 2012 to 2019 with an opening attempt on record in all three lifts. A fixed hash of the lifter's name assigns 30\% of lifters to exploration, and a second hash picks one meet per lifter. Earlier meets, back to 2005, are used only to compute a lifter's previous best and number of meets. We then take every third attempt that follows a successful second attempt, for all three lifts, when both weights are multiples of 2.5\,kg. This leaves 77\,692 attempts by 31\,757 lifters.
+
+\paragraph{Milestones.} The 100\,lb milestones are 200 to 700\,lb, each represented by the first 2.5\,kg step at or above it: 92.5, 137.5, 182.5, 227.5, 272.5 and 317.5\,kg. The 50\,kg milestones are the multiples of 50\,kg from 100\,kg up.
+
+\paragraph{Groups.} A lifter is \emph{near} a milestone when the successful second attempt lies 5, 7.5 or 10\,kg below it. The comparison lifters are 15 to 40\,kg below, at distances where a step of 5, 7.5 or 10\,kg leads to a weight that is no milestone of that kind. The location of the meet, not the lifter's nationality, defines the American group.
+
+\section{Methods}
+\subsection{Outcomes}
+The main outcome is whether the lifter takes the exact step that reaches the milestone or, in the comparison group, the step of the same size. Three further outcomes describe the consequences: whether the third attempt succeeds, how large the step is, and how many kilograms the third attempt adds, counting a failed lift as zero.
+
+\subsection{Estimators}
+Each outcome is analysed in four ways.
+\begin{description}
+\item[Unadjusted.] The plain difference between the two groups.
+\item[Regression.] Logistic regression for being near a milestone and for yes/no outcomes, ridge regression otherwise, with spline terms for every feature.
+\item[Boosting.] Gradient-boosted trees with 120 rounds.
+\item[TabICLv2.] A pretrained tabular foundation model with default settings, which reads the training half as context and is not trained on our data \citep{qu2026}\nf.
+\end{description}
+The last three enter the same cross-fitted, doubly robust estimator \citep{bang2005,chernozhukov2018}\nf. Lifters are split into two halves. In each half, the models learned on the other half predict the probability $\hat p(x)$ of being near a milestone and the expected outcomes $\hat m_1(x)$ and $\hat m_0(x)$. The effect is the mean of
+\begin{equation}
+\hat m_1(x)-\hat m_0(x)+\frac{t\,(y-\hat m_1(x))}{\hat p(x)}-\frac{(1-t)\,(y-\hat m_0(x))}{1-\hat p(x)},
+\label{eq:dr}
+\end{equation}
+with $t=1$ near a milestone and $\hat p$ limited to 0.02--0.98. Intervals are 95\% and allow for several attempts by the same lifter.
+
+The features are lift, sex, age, body weight, year, country group, drug-tested status, number of earlier meets, step from the first to the second attempt, success of the first attempt, second attempt relative to the previous best, and the approximate weight on the bar in absolute terms and relative to body weight. The weight is deliberately blurred by up to 25\,kg. The exact weight determines who is near a milestone, so including it would leave nothing to compare.
+
+\subsection{Simulation with a known answer}
+To test the estimators on the success outcome, we keep the real second attempts and lifters' records and make up the results. The chance of success follows a fixed formula of the record, and being near a 50\,kg milestone changes it by either nothing or \SimTruth{} percentage points. Each of \SimReps{} repetitions uses 8\,000 attempts.
+
+\section{Results}
+\subsection{Lifters stretch or settle for the milestone in their own unit}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/round_number_lift.png}
+\caption{\textbf{A step that lands on a milestone is taken more often.} (a) Share of third attempts that take a given step, by whether it lands on a milestone. The three grey marks are the comparison distances. (b) Change in the share taking the step near a milestone, by estimator. (c) Change in the share of third attempts that succeed. Bars are 95\% intervals.}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Share of third attempts that take a given step (\%), by whether the step lands on a milestone.}
+\label{tab:rates}
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{100\,lb, USA} & \multicolumn{2}{c}{100\,lb, elsewhere} & \multicolumn{2}{c}{50\,kg, everyone}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Step (kg) & Milestone & Other & Milestone & Other & Milestone & Other\\
+\midrule
+\input{tables/rates.tex}
+\end{tabular}
+\end{table}
+
+Large steps are normally rare. In the USA, \USTenOff\% of lifters add 10\,kg when it leads nowhere in particular, but \USTenOn\% do so when it leads to a 100\,lb milestone (Table~\ref{tab:rates}, Figure~\ref{fig:main}a). At 7.5\,kg the shares are \USSevenOff\% and \USSevenOn\%. Outside the USA, the same steps to the same weights show much smaller gaps.
+
+Averaged over the three distances and adjusted by regression, the pull of a 100\,lb milestone is \USStepReg{} points in the USA and \ELStepReg{} points elsewhere (Table~\ref{tab:effects}). The difference is \GapReg{} points (\GapRegCi), and between \GapTab{} and \GapUn{} depending on the estimator. This contrast is the strongest evidence that the number itself matters, because it compares the same weights on the bar. At 50\,kg milestones, all lifters together show a pull of \KGStepTab{} to \KGStepUn{} points from a usual rate of \KGStepUsual\%.
+
+\begin{table}[t]
+\centering
+\caption{Effect of standing one step below a milestone. ``Usual'' is the average in the comparison group. The first two outcomes are in \% and percentage points, the others in kg. Brackets hold 95\% intervals.}
+\label{tab:effects}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}llrllll@{}}
+\toprule
+Milestone & Outcome & Usual & Unadjusted & Regression & Boosting & TabICLv2\\
+\midrule
+\input{tables/effects.tex}
+\end{tabular}
+\end{table}
+
+\subsection{No clear cost}
+If milestones lure lifters into weights beyond their reach, more third attempts should fail. The adjusted estimates for 100\,lb milestones in the USA lie between \USMadeTab{} and \USMadeBo{} points. The intervals of regression and boosting include zero, while that of TabICLv2 just excludes it (\USMadeTabCi). At 50\,kg milestones the adjusted estimates are between \KGMadeReg{} and \KGMadeBo{} points, and all include zero. The average step and the kilograms gained barely change either. One reading is that milestones pull from both sides: some lifters reach further than they otherwise would, and others settle for less. Among lifters elsewhere, boosting suggests slightly more successful lifts near 100\,lb milestones (\ELMadeBoCi), but the other two adjusted methods do not. A loss of up to three or four points in the USA cannot be excluded.
+
+\subsection{Known-answer test}
+All four methods are nearly unbiased in the simulation, and their intervals cover the truth in 90--95\% of repetitions (Table~\ref{tab:sim}). The plain difference has the smallest error. This is what one would expect when nearness to a milestone is close to random with respect to the lifter's record. The foundation model brings no gain here.
+
+\begin{table}[t]
+\centering
+\caption{Simulation of the success outcome, \SimReps{} repetitions. Truth, bias, root mean squared error (RMSE) and median interval width are in percentage points; coverage is the share of 95\% intervals that contain the truth (\%).}
+\label{tab:sim}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Scenario & Method & Truth & Bias & RMSE & Coverage & Width\\
+\midrule
+\input{tables/simulation.tex}
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+Powerlifters treat round numbers as goals, and the round numbers are those of their own unit system. The size is considerable: in the USA the chance of taking a step nearly doubles when it leads to a 100\,lb milestone. The consequences appear small on average. A coach could read this as reassurance that chasing a milestone from 5 to 10\,kg away is, on average, not a reckless choice. The data do not say whether it is wise for a particular lifter.
+
+\subsection*{Limitations}
+\begin{itemize}
+\item The results are exploratory and unregistered. No correction was made for the number of outcomes and estimators.
+\item Lifters plan ahead. Some choose the second attempt so that a milestone comes within reach, so the groups may differ in intention. The estimates describe the pull around milestones, including such planning, and not the effect of placing a lifter there by chance.
+\item The feature set was changed once after the first results were seen. Relative load and two other features revealed the exact weight on the bar and were blurred or capped.
+\item Weights that are not multiples of 2.5\,kg are excluded, which removes meets loaded in pounds.
+\item The comparison weights for 50\,kg milestones can lie close to a 100\,lb milestone. If so, the pull of 50\,kg milestones is understated.
+\item Lifters who pass their third attempt are not in the data, and meet country is an imperfect guide to the unit a lifter thinks in.
+\end{itemize}
+
+\section{Reproducibility and ethics}
+The repository contains the code, the result files behind every estimate and a script that writes this report's tables from them. The split between exploration and confirmation is a deterministic hash, so it can be verified. Computations ran on one NVIDIA RTX~4070 with PyTorch 2.16.0 and \texttt{tabicl} 2.2.1.
+
+The archive holds public competition results under lifters' names. Names were used only to split the sample, to select one meet per lifter and to look up earlier results. Results are reported for groups, and no person-level data are redistributed. The research is non-commercial. Analysis code and text were drafted with the assistance of an AI system (Claude, Anthropic); the authors are responsible for the content.
+\setlength{\bibsep}{4pt}
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}}
+\end{document}
