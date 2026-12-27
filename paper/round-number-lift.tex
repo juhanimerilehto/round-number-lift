@@ -22,7 +22,7 @@
 \and Samuli Oja\\[2pt]
 \small Jamk University of Applied Sciences,\\
 \small School of Health and Social Studies, Likes}
-\date{Technical report, exploratory stage. Draft of 25 December 2026}
+\date{Technical report, exploratory stage. Draft of 26 December 2026}
 
 \begin{document}
 \maketitle
@@ -132,8 +132,14 @@ Scenario & Method & Truth & Bias & RMSE & Coverage & Width\\
 \end{tabular}
 \end{table}
 
+\subsection{The planned confirmation}
+\label{sec:plan}
+The registered analysis will repeat the comparison in the locked 70\% of lifters with gradient boosting as the main method. H1 states that American lifters are pulled towards 100\,lb milestones more than others (here \PlanGap{} points, \PlanGapCi), and H2 that everyone is pulled towards multiples of 50\,kg. For the success of the lift, a loss of 2 points is taken as the smallest that matters. The expected half-widths are \PlanGapHalf{} points for the pull and \PlanMadeHalf{} points for success.
+
+The script also adds a placebo: weights 20\,kg above each 100\,lb milestone, which are round in neither unit. The result there should be zero but is not: \PlacUS{} points in the USA (\PlacUSCi) and \PlacEL{} elsewhere (\PlacELCi). Ordinary weights thus differ among themselves by up to four or five points in how often a given step is taken. This is far less than the American pull towards 100\,lb, and it has the opposite sign. It is, however, close to the size of the 50\,kg effect. The plan therefore speaks of a clear pull only if the whole interval lies above 5 points. We ran the complete script on the exploration sample, and also along the path that will open the locked sample, with exploration data in its place. Both reproduce the estimates of this report, apart from those of TabICLv2, which change slightly because the script shuffles its training rows. Without the link of a registration, the script refuses the locked data.
+
 \section{Discussion}
-Powerlifters treat round numbers as goals, and the round numbers are those of their own unit system. The size is considerable: in the USA the chance of taking a step nearly doubles when it leads to a 100\,lb milestone. The consequences appear small on average. A coach could read this as reassurance that chasing a milestone from 5 to 10\,kg away is, on average, not a reckless choice. The data do not say whether it is wise for a particular lifter.
+American powerlifters treat round numbers in pounds as goals. The evidence for multiples of 50\,kg is weaker, since ordinary weights also differ by several points (Section~\ref{sec:plan}). The size is considerable: in the USA the chance of taking a step nearly doubles when it leads to a 100\,lb milestone. The consequences appear small on average. A coach could read this as reassurance that chasing a milestone from 5 to 10\,kg away is, on average, not a reckless choice. The data do not say whether it is wise for a particular lifter.
 
 \subsection*{Limitations}
 \begin{itemize}
@@ -143,6 +149,7 @@ Powerlifters treat round numbers as goals, and the round numbers are those of th
 \item Weights that are not multiples of 2.5\,kg are excluded, which removes meets loaded in pounds.
 \item The comparison weights for 50\,kg milestones can lie close to a 100\,lb milestone. If so, the pull of 50\,kg milestones is understated.
 \item Lifters who pass their third attempt are not in the data, and meet country is an imperfect guide to the unit a lifter thinks in.
+\item The estimates of TabICLv2 depend somewhat on the order of its training rows. After shuffling, its 50\,kg effect is \PlanTabKg{} points instead of \KGStepTab.
 \end{itemize}
 
 \section{Reproducibility and ethics}

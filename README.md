@@ -12,7 +12,7 @@ The report is in [`paper/round-number-lift.pdf`](paper/round-number-lift.pdf).
 
 ## Findings so far
 
-- Multiples of 50 kg pull too: 5 to 7 points across all lifters.
+- Multiples of 50 kg seem to pull too, by 5 to 7 points across all lifters. Ordinary weights differ among themselves by up to 4 points, so this result is less certain.
 - There is no clear price. In the USA, the share of lifts made changes by 1 to 2 points downwards after adjustment, and most intervals include zero.
 - Four estimators agree, from a plain difference to TabICLv2, a tabular foundation model. In a simulation with a known answer, the plain difference is the most accurate.
 
@@ -27,6 +27,12 @@ python src/run_all.py data/openpowerlifting_2026-12-19.parquet
 
 `--quick` runs two simulation repetitions and the two simplest estimators on the real data. The full run needs an NVIDIA GPU for TabICLv2 and takes hours. Add `--without-tabicl` to skip that model. New results go to `results_new`, so the deposited ones stay untouched. See [`data/README.md`](data/README.md) for the data.
 
+The registered analysis can be rehearsed on the exploration sample. It refuses the locked sample without the link of the published plan, [`PREREGISTRATION.md`](PREREGISTRATION.md):
+
+```powershell
+python src/confirm.py data/openpowerlifting_2026-12-19.parquet --rehearsal --out results_new
+```
+
 To rebuild the report's tables and numbers from the deposited results, no data or GPU needed:
 
 ```powershell
@@ -39,10 +45,12 @@ latexmk -pdf round-number-lift.tex
 
 | Path | What it holds |
 |---|---|
+| `PREREGISTRATION.md` | The analysis plan, fixed before the locked data are opened |
 | `src/rn_common.py` | Sample, milestones and estimators |
 | `src/rates.py` | How often each step is taken, on and off milestones |
 | `src/explore.py` | Adjusted effects on the step, success and kilograms gained |
 | `src/simulate.py` | Known-answer simulation |
+| `src/confirm.py` | The registered analysis; locked until registration |
 | `src/figure.py` | The figure |
 | `tools/csv_to_parquet.py` | Converts an OpenPowerlifting CSV export |
 | `src/run_all.py` | Runs everything in order |

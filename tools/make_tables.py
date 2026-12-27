@@ -59,3 +59,21 @@ for p, name in ((0.0, "No effect"), (s.planted.min(), "Lower success")):
 (T / "simulation.tex").write_text("\n".join(L[:-1]) + END)
 v["SimReps"], v["SimTruth"] = int(t.reps.min()), num(100 * t.truth.min(), 1)
 save_numbers(v)
+
+
+# the rehearsal of the registered analysis (src/confirm.py --rehearsal), run on the exploration sample
+q = pd.read_csv(R / "confirm_rehearsal.csv")
+
+
+def plan(name, quantity, d=1, f=1, share=0.3, **where):
+    """Estimate, interval, and the half-width expected in the locked sample, which is (1 - share) / share times as large."""
+    w = q[q.quantity == quantity]
+    for k, x in where.items(): w = w[w[k] == x]
+    w = w.iloc[0]; half = f * (w.hi - w.lo) / 2 * np.sqrt(share / (1 - share))
+    p[name], p[name + "Ci"], p[name + "Half"], p[name + "Power"] = num(f * w.estimate, d), f"{num(f * w.lo, d)} to {num(f * w.hi, d)}", num(half, d), num(half * 2.8 / 1.96, d)
+
+
+p = {}
+plan("PlanGap", "H1 takes the step, USA minus elsewhere", method="boosting"); plan("PlanMade", "makes the lift", method="boosting", where="100 lb, USA"); plan("PlanKg", "takes the step", method="boosting", where="50 kg, everyone")
+plan("PlanTabKg", "takes the step", method="TabICL", where="50 kg, everyone"); plan("PlacUS", "placebo weights, takes the step", where="USA"); plan("PlacEL", "placebo weights, takes the step", where="elsewhere")
+with open(T / "numbers.tex", "a") as h: h.write("".join(f"\\newcommand{{\\{k}}}{{{x}}}\n" for k, x in p.items()))
